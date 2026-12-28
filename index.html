@@ -3,73 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personaje 3D sobre superficie (WebXR)</title>
+  <title>Prueba 3D GitHub</title>
   <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #111;
-      color: #fff;
-    }
-    #info {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      z-index: 10;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      line-height: 1.4;
-      text-align: center;
+    body { margin: 0; overflow: hidden; background: #181818; color: #fff; font-family: sans-serif; }
+    #estado {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      background: rgba(0,0,0,0.75); padding: 10px 12px; border-radius: 8px; font-size: 14px;
     }
   </style>
 </head>
 <body>
-  <div id="info">
-    Cargando personaje 3D...
-  </div>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
+  <div id="estado">Iniciando prueba...</div>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { ARButton } from 'three/addons/webxr/ARButton.js';
+    import * as THREE from 'https://esm.sh/three@0.169.0';
+    import { GLTFLoader } from 'https://esm.sh/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
 
-    let camera, scene, renderer;
-    let controller, reticle;
-    let character = null;
-    let mixer = null;
-    let hitTestSource = null;
-    let hitTestSourceRequested = false;
+    const estado = document.getElementById('estado');
+    window.addEventListener('error', (e) => {
+      estado.textContent = 'Error en página: ' + e.message;
+    });
 
-    const clock = new THREE.Clock();
-    const info = document.getElementById('info');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.2, 3);
 
-    init();
-    animate();
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
 
-    function init() {
-      scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.5));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    dirLight.position.set(2, 4, 3);
+    scene.add(dirLight);
 
-      camera = new THREE.PerspectiveCamera(
-        70,
-        window.innerWidth / window.innerHeight,
-        0.01,
-        50
-      );
+    const loader = new GLTFLoader();
+    estado.textContent = 'Buscando ./personaje.glb...';
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(window.devicePixelRatio);
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.xr.
+    loader.load(
+      './personaje.glb',
+      (gltf) => {
+        scene.add(gltf.scene);
+        estado.textContent = '¡Listo! Modelo cargado.';
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          estado.textContent = 'Descargando modelo: ' + Math.round((xhr.loaded / xhr.total) * 100) + '%';
+        }
+      },
+      (err) => {
+        estado.textContent = 'No se pudo cargar ./personaje.glb (revisa nombre, ruta o GitHub Pages).';
+        console.error(err);
+      }
+    );
+
+    function loop() {
+      requestAnimationFrame(loop);
+      renderer.render(scene, camera);
+    }
+    loop();
+  </script>
+</body>
+</html>
